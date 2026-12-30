@@ -20,7 +20,11 @@ button,select,input{font:inherit;color:inherit;background:var(--panel);border:1p
 button,select,summary{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 header .shell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
-header{border-bottom:1px solid var(--line)}
+html{scroll-padding-top:72px}
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+#home{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 13px;border-radius:9px;background:var(--ink);color:var(--panel);text-decoration:none;font-weight:650;white-space:nowrap}
+#home:hover{text-decoration:underline}
+@media(max-width:540px){header .brand{display:none}#home{padding:0 11px;font-size:.94rem}}
 .brand{font-weight:730;letter-spacing:.01em}
 #theme{white-space:nowrap;font-size:.88rem}
 .hero{display:flex;justify-content:space-between;align-items:end;gap:16px;padding:clamp(23px,4vw,48px) 0 20px}
@@ -99,9 +103,9 @@ article[data-model="srgt200"][data-source="dealer"] .photos img{background:white
 </style>
 </head>
 <body>
-<header><div class="shell"><span class="brand">Юг Вьетнама</span><button hidden="" id="theme" type="button">Тема</button></div></header>
+<header><div class="shell"><a id="home" href="./"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>На главную</a><span class="brand">Юг Вьетнама</span><button hidden="" id="theme" type="button">Тема</button></div></header>
 <main class="shell">
-<div class="hero"><div><h1>Мото и скутеры</h1><p>Юг Вьетнама · 150 км от Вунгтау</p><p class="checked"><time datetime="2026-12-30T09:46+07:00">Проверено 30.12.2026 в 09:46 по Вьетнаму · Aprilia в 10:00</time></p></div><nav aria-label="Разделы"><a href="#market">Сводка цен</a><a href="#groups">Группы Facebook</a></nav></div>
+<div class="hero"><div><h1 tabindex="-1">Мото и скутеры</h1><p>Юг Вьетнама · 150 км от Вунгтау</p><p class="checked"><time datetime="2026-12-30T09:46+07:00">Проверено 30.12.2026 в 09:46 по Вьетнаму · Aprilia в 10:00</time></p></div><nav aria-label="Разделы"><a href="#market">Сводка цен</a><a href="#groups">Группы Facebook</a></nav></div>
 <nav aria-label="Разделы по моделям" id="models"><a data-model-tab="adv160" href="#adv160">Honda ADV160</a><a data-model-tab="sh350" href="#sh350">Honda SH350i</a><a data-model-tab="adv350" href="#adv350">Honda ADV350</a><a data-model-tab="xadv750" href="#xadv750">Honda X-ADV 750</a><a data-model-tab="pcx" href="#pcx">Honda PCX</a><a data-model-tab="xmax300" href="#xmax300">Yamaha XMAX 300</a><a data-model-tab="cb650r" href="#cb650r">Honda CB650R</a><a data-model-tab="nx500" href="#nx500">Honda NX500</a><a data-model-tab="srgt200" href="#srgt200">Aprilia SR GT 200</a></nav><div class="metrics"><div class="metric"><strong>3</strong><small>Активны без выявленных противоречий</small></div><div class="metric"><strong>6</strong><small>Наличие нужно уточнить</small></div><div class="metric"><strong>6</strong><small>Есть противоречия</small></div></div>
 <section id="listings">
 <div class="heading"><h2>Honda ADV160</h2><p aria-live="polite" id="count">9 из 37</p></div>
@@ -636,7 +640,8 @@ const price = card => Number(card.dataset.price) || null;
 const normalized = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replaceAll('đ','d');
 const index = new Map(cards.map(card => [card, normalized(card.textContent + ' ' + card.dataset.keywords)]));
 const modelNames = {"adv160": "Honda ADV160", "sh350": "Honda SH350i", "adv350": "Honda ADV350", "xadv750": "Honda X-ADV 750", "pcx": "Honda PCX", "xmax300": "Yamaha XMAX 300", "cb650r": "Honda CB650R", "nx500": "Honda NX500", "srgt200": "Aprilia SR GT 200"};
-let model = 'adv160';
+const defaultModel = 'adv160';
+let model = defaultModel;
 const modelTabs = [...document.querySelectorAll('[data-model-tab]')];
 const area = document.querySelector('#area');
 const added = document.querySelector('#justadded');
@@ -686,7 +691,24 @@ function refresh() {
 for (const filter of [search, source, area, kind, sort]) filter.addEventListener('input', refresh);
 document.querySelector('#filters').hidden = false;
 refresh();
+const homeLink = document.querySelector('#home');
+homeLink.href = location.href.split('#')[0];
+function showHome() {
+  model = defaultModel;
+  search.value = source.value = area.value = kind.value = '';
+  sort.value = 'default';
+  refresh();
+  document.querySelector('h1').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+homeLink.addEventListener('click', event => {
+  if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (location.hash) history.pushState(null, '', homeLink.href);
+  showHome();
+});
 function readHash() {
+  if (!location.hash) return showHome();
   const target = location.hash.slice(1);
   const tab = Object.hasOwn(modelNames,target);
   const card = document.getElementById(target);
